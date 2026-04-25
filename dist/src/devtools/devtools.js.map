@@ -1,0 +1,1 @@
+{"version":3,"file":"devtools.js","sources":["../../../src/devtools/devtools.ts"],"sourcesContent":["chrome.devtools.panels.create(\n  'AI Debug',\n  '/icons/icon32.png',\n  '/src/panel/panel.html',\n  () => {\n    // Panel created — Panel.tsx handles everything else\n  },\n);\n"],"names":[],"mappings":"wCAAA,OAAO,SAAS,OAAO,OACrB,WACA,oBACA,wBACA,IAAM,CAEN,CACF"}

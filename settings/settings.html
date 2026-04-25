@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AI Debug Assistant — Settings</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div class="page">
+  <h1>⚙️ AI Debug Assistant</h1>
+  <p class="subtitle">Configure your AI provider and preferences. Keys are stored locally in Chrome storage and never synced.</p>
+
+  <!-- Provider selection -->
+  <div class="section">
+    <h2>AI Provider</h2>
+
+    <div class="provider-tabs">
+      <button class="provider-tab" data-provider="claude">Claude (Anthropic)</button>
+      <button class="provider-tab" data-provider="gemini">Gemini (Google)</button>
+      <button class="provider-tab" data-provider="mcp">MCP Server</button>
+      <button class="provider-tab" data-provider="window-ai">window.ai (Chrome)</button>
+      <button class="provider-tab" data-provider="navigator-modelcontext">navigator.modelContext</button>
+    </div>
+
+    <!-- Claude config -->
+    <div class="provider-config" id="config-claude">
+      <div class="field">
+        <label>API Key</label>
+        <div class="input-row">
+          <input type="password" id="claudeApiKey" placeholder="sk-ant-api03-…" autocomplete="off">
+          <button class="btn-test" id="test-claude">Test</button>
+        </div>
+        <div class="hint">Get your key at <strong>console.anthropic.com</strong></div>
+        <div class="test-result" id="result-claude"></div>
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <select id="claudeModel">
+          <option value="claude-opus-4-7">claude-opus-4-7 (most capable)</option>
+          <option value="claude-sonnet-4-6">claude-sonnet-4-6 (balanced)</option>
+          <option value="claude-haiku-4-5-20251001">claude-haiku-4-5 (fast)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Gemini config -->
+    <div class="provider-config" id="config-gemini">
+      <div class="field">
+        <label>API Key</label>
+        <div class="input-row">
+          <input type="password" id="geminiApiKey" placeholder="AIza…" autocomplete="off">
+          <button class="btn-test" id="test-gemini">Test</button>
+        </div>
+        <div class="hint">Get your key at <strong>aistudio.google.com</strong></div>
+        <div class="test-result" id="result-gemini"></div>
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <select id="geminiModel">
+          <option value="gemini-2.0-flash">gemini-2.0-flash (fast)</option>
+          <option value="gemini-1.5-pro">gemini-1.5-pro (capable)</option>
+          <option value="gemini-1.5-flash">gemini-1.5-flash (balanced)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- MCP config -->
+    <div class="provider-config" id="config-mcp">
+      <div class="field">
+        <label>MCP Server URL</label>
+        <div class="input-row">
+          <input type="url" id="mcpUrl" placeholder="http://localhost:3000">
+          <button class="btn-test" id="test-mcp">Test</button>
+        </div>
+        <div class="test-result" id="result-mcp"></div>
+      </div>
+      <div class="field">
+        <label>Auth Token (optional)</label>
+        <input type="password" id="mcpAuthToken" placeholder="Bearer token if required" autocomplete="off">
+      </div>
+
+      <div class="mcp-info">
+        <strong>Connecting Claude Code as MCP server:</strong><br>
+        Run Claude Code with HTTP transport:<br>
+        <code>claude mcp serve --transport http --port 3000</code><br><br>
+        Then set the URL above to <code>http://localhost:3000</code>.<br><br>
+        MCP mode adds the server's tools to the panel. You still need a Claude or Gemini API key for the chat model — configure one of those providers too, then select it as your primary provider.
+      </div>
+    </div>
+
+    <!-- navigator.modelContext config -->
+    <div class="provider-config" id="config-navigator-modelcontext">
+      <div class="mcp-info">
+        <strong>navigator.modelContext (WebMCP)</strong><br>
+        Uses the browser's Model Context Protocol API directly — no external API key needed.<br><br>
+        In this mode the extension:<br>
+        • Registers all enabled debug tools INTO <code>navigator.modelContext</code> so any page-level AI can discover and call them<br>
+        • Discovers tools the page has registered and makes them available to Claude/Gemini<br>
+        • Uses <code>navigator.modelContext.prompt()</code> / <code>createSession()</code> for chat if the browser exposes a model<br><br>
+        Status is shown live in the DevTools panel sidebar under <em>navigator.modelContext</em>.<br><br>
+        This API is <strong>experimental</strong>. Check <code>chrome://flags</code> for WebMCP / Model Context flags.
+      </div>
+    </div>
+
+    <!-- window.ai config -->
+    <div class="provider-config" id="config-window-ai">
+      <div class="mcp-info">
+        <strong>Chrome built-in AI (window.ai / Prompt API)</strong><br>
+        This uses Gemini Nano running locally in Chrome. No API key needed.<br><br>
+        Requirements:<br>
+        • Chrome 127+ (Dev or Canary channel)<br>
+        • Enable <code>chrome://flags/#prompt-api-for-gemini-nano</code><br>
+        • Enable <code>chrome://flags/#optimization-guide-on-device-model</code><br><br>
+        Note: window.ai does not support tool calls, so debug tools will be disabled in this mode.
+        <br><br>
+        <button class="btn-test" id="test-window-ai">Test availability</button>
+        <div class="test-result" id="result-window-ai"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System prompt -->
+  <div class="section">
+    <h2>System Prompt</h2>
+    <div class="field">
+      <textarea id="systemPrompt" rows="4"></textarea>
+      <div class="hint">Customize how the AI assistant behaves.</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-save" id="btn-save">Save Settings</button>
+    <button class="btn-reset" id="btn-reset">Reset to defaults</button>
+    <span class="save-msg" id="save-msg">✓ Saved</span>
+  </div>
+</div>
+
+<script type="module" src="settings.js"></script>
+</body>
+</html>
