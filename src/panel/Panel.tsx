@@ -42,8 +42,10 @@ const CREATE_TOOL_DEF: MCPTool = {
       name: { type: 'string', description: 'Tool name in snake_case, e.g. check_images_alt_text.' },
       description: { type: 'string', description: 'What the tool does and what it returns.' },
       parameters: {
-        type: 'object',
-        description: 'JSON Schema "properties" map for the tool arguments. Use {} for no parameters.',
+        type: 'string',
+        description:
+          'JSON-encoded object describing the tool parameters as a JSON Schema "properties" map. ' +
+          'Example: {"selector":{"type":"string","description":"CSS selector"}}. Use "{}" for no parameters.',
       },
       code: {
         type: 'string',
@@ -485,13 +487,18 @@ const executeTool = async (
     }
 
     case 'create_tool': {
+      let parsedParams: Record<string, unknown> = {};
+      if (args.parameters) {
+        try {
+          parsedParams = typeof args.parameters === 'string'
+            ? JSON.parse(args.parameters)
+            : args.parameters as Record<string, unknown>;
+        } catch { /* fall back to empty */ }
+      }
       const tool: CustomTool = {
         name: args.name as string,
         description: args.description as string,
-        inputSchema: {
-          type: 'object',
-          properties: (args.parameters as Record<string, unknown>) || {},
-        },
+        inputSchema: { type: 'object', properties: parsedParams },
         code: args.code as string,
       };
       const updated = [...customTools.filter((t) => t.name !== tool.name), tool];

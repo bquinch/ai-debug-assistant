@@ -1,4 +1,5 @@
 import type { ToolGroup, ToolGroupKey } from './types';
+import { sanitizeSchemaForGemini } from './mcp-client';
 
 export const TOOL_GROUPS: Record<ToolGroupKey, ToolGroup> = {
   dom: {
@@ -314,7 +315,7 @@ export const buildGeminiTools = (enabledGroups: Record<string, boolean>) => {
       group.tools.map((tool) => ({
         name: tool.name,
         description: tool.description,
-        parameters: tool.inputSchema,
+        parameters: sanitizeSchemaForGemini(tool.inputSchema),
       })),
     );
   return functionDeclarations.length > 0 ? [{ functionDeclarations }] : [];

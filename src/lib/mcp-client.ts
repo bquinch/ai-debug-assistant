@@ -1,5 +1,28 @@
 import type { MCPTool, ValidationResult } from './types';
 
+// Gemini's function declaration schema only accepts a subset of JSON Schema.
+// Strip fields it rejects so requests don't fail.
+const GEMINI_UNSUPPORTED = new Set([
+  '$schema', '$defs', '$ref', '$id',
+  'additionalProperties', 'propertyNames',
+  'exclusiveMinimum', 'exclusiveMaximum',
+  'if', 'then', 'else', 'not',
+  'allOf', 'anyOf', 'oneOf',
+  'const', 'contentEncoding', 'contentMediaType',
+  'unevaluatedProperties', 'unevaluatedItems',
+  'default',
+]);
+
+export const sanitizeSchemaForGemini = (node: unknown): unknown => {
+  if (Array.isArray(node)) return node.map(sanitizeSchemaForGemini);
+  if (node === null || typeof node !== 'object') return node;
+  const result: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    if (!GEMINI_UNSUPPORTED.has(k)) result[k] = sanitizeSchemaForGemini(v);
+  }
+  return result;
+};
+
 type RpcResult = {
   tools?: MCPTool[];
   [key: string]: unknown;
@@ -109,29 +132,7 @@ export class MCPClient {
     ];
   }
 
-  // Gemini's function declaration schema only accepts a subset of JSON Schema.
-  // Strip fields it rejects so requests don't fail.
-  private static sanitizeSchemaForGemini(schema: unknown): unknown {
-    const UNSUPPORTED = new Set([
-      '$schema', '$defs', '$ref', '$id',
-      'additionalProperties', 'propertyNames',
-      'exclusiveMinimum', 'exclusiveMaximum',
-      'if', 'then', 'else', 'not',
-      'allOf', 'anyOf', 'oneOf',
-      'const', 'contentEncoding', 'contentMediaType',
-      'unevaluatedProperties', 'unevaluatedItems',
-    ]);
-
-    const walk = (node: unknown): unknown => {
-      if (Array.isArray(node)) return node.map(walk);
-      if (node === null || typeof node !== 'object') return node;
-      const result: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
-        if (!UNSUPPORTED.has(k)) result[k] = walk(v);
-      }
-      return result;
-    };
-
-    return walk(schema);
+  static sanitizeSchemaForGemini(schema: unknown): unknown {
+    return sanitizeSchemaForGemini(schema);
   }
 }
