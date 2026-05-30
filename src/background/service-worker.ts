@@ -39,6 +39,30 @@ type ChatRequest = {
   conversationMessages: Message[];
   enabledGroups: Record<string, boolean>;
   mcpTools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>;
+  webmcp?: {
+    available: boolean;
+    pageTools: Array<{ name: string; description: string }>;
+  };
+};
+
+// Describe the inspected page's navigator.modelContext (WebMCP) state so the
+// model understands the concept and can report which page-provided tools exist.
+const buildWebMCPContext = (webmcp: ChatRequest['webmcp']): string => {
+  if (!webmcp) return '';
+  if (!webmcp.available) {
+    return 'WebMCP context: navigator.modelContext (WebMCP) is NOT available on the current page, so the page provides no WebMCP tools.';
+  }
+  if (webmcp.pageTools.length === 0) {
+    return 'WebMCP context: navigator.modelContext (WebMCP) is available on the current page, but the page has not registered any WebMCP tools.';
+  }
+  const list = webmcp.pageTools
+    .map((t) => `- ${t.name}: ${t.description || '(no description)'}`)
+    .join('\n');
+  return [
+    `WebMCP context: the current page exposes ${webmcp.pageTools.length} tool(s) via navigator.modelContext (also called "WebMCP" / "web MCP" tools).`,
+    'These page-provided tools are included in your available tools alongside the built-in debugging tools and can be called directly:',
+    list,
+  ].join('\n');
 };
 
 const send = (port: chrome.runtime.Port, msg: unknown) => {
@@ -57,7 +81,12 @@ const handleChatRequest = async (
   const { settings, conversationMessages, enabledGroups, mcpTools } = request;
 
   try {
-    const client = new AIClient(settings);
+    const webmcpContext = buildWebMCPContext(request.webmcp);
+    const effectiveSettings: Settings = webmcpContext
+      ? { ...settings, systemPrompt: `${settings.systemPrompt}\n\n${webmcpContext}` }
+      : settings;
+
+    const client = new AIClient(effectiveSettings);
     const provider = settings.provider;
 
     let tools: unknown[] = [];

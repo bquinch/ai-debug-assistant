@@ -75,6 +75,62 @@ header {
 .info-row .label { color: #64748b; }
 .info-row span:last-child { color: #e2e8f0; text-align: right; }
 
+.webmcp {
+  background: #0f1117;
+  border: 1px solid #2d3348;
+  border-radius: 6px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.webmcp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.webmcp-head .label { color: #64748b; }
+
+.webmcp-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #242838;
+  color: #64748b;
+}
+.webmcp-badge.available { background: rgba(34, 197, 94, .15); color: #22c55e; }
+.webmcp-badge.checking { color: #94a3b8; }
+
+.webmcp-tools {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.webmcp-tools li {
+  font-size: 10px;
+  font-family: monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #242838;
+  color: #e2e8f0;
+  border: 1px solid #2d3348;
+}
+
+.webmcp-empty {
+  font-size: 10px;
+  color: #64748b;
+  line-height: 1.5;
+}
+.webmcp-empty code {
+  font-family: monospace;
+  color: #94a3b8;
+}
+
 .devtools-hint {
   background: #0f1117;
   border: 1px solid #4f46e5;

@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
 import { getSettings } from '../lib/storage';
 import { TOOL_GROUPS } from '../lib/tools-registry';
-import type { Settings } from '../lib/types';
+import { detectWebMCP, getPageTools } from '../lib/webmcp';
+import type { Settings, MCPTool } from '../lib/types';
 
 type ConnectionStatus = 'checking' | 'ok' | 'error';
+
+type WebMCPPopupState =
+  | { status: 'checking' }
+  | { status: 'unavailable' }
+  | { status: 'available'; tools: MCPTool[]; hasModel: boolean };
 
 export const Popup = () => {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -11,6 +17,7 @@ export const Popup = () => {
   const [statusText, setStatusText] = useState('Checking…');
   const [activeTools, setActiveTools] = useState('–');
   const [devtoolsHint, setDevtoolsHint] = useState(false);
+  const [webmcp, setWebmcp] = useState<WebMCPPopupState>({ status: 'checking' });
 
   useEffect(() => {
     (async () => {
@@ -32,6 +39,24 @@ export const Popup = () => {
         setStatus('error');
         setStatusText(res.error || 'Not connected');
       }
+    })();
+  }, []);
+
+  // Detect navigator.modelContext (WebMCP) tools on the current tab.
+  useEffect(() => {
+    (async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) {
+        setWebmcp({ status: 'unavailable' });
+        return;
+      }
+      const info = await detectWebMCP(tab.id);
+      if (!info.available) {
+        setWebmcp({ status: 'unavailable' });
+        return;
+      }
+      const tools = await getPageTools(tab.id);
+      setWebmcp({ status: 'available', tools, hasModel: info.hasPrompt ?? false });
     })();
   }, []);
 
@@ -97,6 +122,33 @@ export const Popup = () => {
           <span className="label">Active tools</span>
           <span>{activeTools}</span>
         </div>
+      </div>
+
+      <div className="webmcp">
+        <div className="webmcp-head">
+          <span className="label">WebMCP (this tab)</span>
+          <span className={`webmcp-badge ${webmcp.status}`}>
+            {webmcp.status === 'checking'
+              ? 'Detecting…'
+              : webmcp.status === 'unavailable'
+                ? 'Not available'
+                : `${webmcp.tools.length} tool${webmcp.tools.length !== 1 ? 's' : ''}${
+                    webmcp.hasModel ? ' · model API' : ''
+                  }`}
+          </span>
+        </div>
+        {webmcp.status === 'available' && webmcp.tools.length > 0 && (
+          <ul className="webmcp-tools">
+            {webmcp.tools.map((t) => (
+              <li key={t.name} title={t.description}>{t.name}</li>
+            ))}
+          </ul>
+        )}
+        {webmcp.status === 'available' && webmcp.tools.length === 0 && (
+          <div className="webmcp-empty">
+            <code>navigator.modelContext</code> present, no tools registered.
+          </div>
+        )}
       </div>
     </div>
   );

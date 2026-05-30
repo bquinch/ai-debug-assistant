@@ -980,6 +980,13 @@ export const Panel = () => {
       conversationMessages: conversationRef.current,
       enabledGroups: enabledGroupsRef.current,
       mcpTools: allExtraTools,
+      webmcp: {
+        available: webmcpRef.current.available,
+        pageTools: webmcpRef.current.pageTools.map((t) => ({
+          name: t.name,
+          description: t.description,
+        })),
+      },
     });
   };
 
